@@ -4,8 +4,8 @@ on:
   pull_request:
     branches: [main, release]
 
-# Anyone can open a pull request, so this job can only read the code. It has no secrets
-# and no access to the Pi. The tree artwork is missing here, which the build allows for.
+# This runs code that hasn't been reviewed yet, so it can only read the repo. It has no
+# secrets and no access to the Pi. The tree artwork is missing here, which the build allows for.
 permissions:
   contents: read
 
