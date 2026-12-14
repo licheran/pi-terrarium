@@ -1,0 +1,13 @@
+node_modules/
+dist/
+*.local
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+CLAUDE.md
+
+# Season Trees artwork: free to use, but its terms don't allow redistribution (see README)
+/assets/
+/src/assets/season-trees.png

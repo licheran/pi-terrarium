@@ -1,0 +1,144 @@
+:root {
+  --page: #dfe9e1;
+  --page-edge: #c3d5ca;
+  --ink: #16302a;
+  --muted: #46625a;
+  --line: #16302a2b;
+  --panel: #f3f7f2;
+  --accent: #1c6a49;
+  color-scheme: light;
+  font-family: "Avenir Next", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+}
+
+:root[data-time="night"] {
+  --page: #14262c;
+  --page-edge: #0b171c;
+  --ink: #e6f0ea;
+  --muted: #a3bab3;
+  --line: #e6f0ea2b;
+  --panel: #1b3138;
+  --accent: #8fd6a8;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+
+body {
+  height: 100dvh;
+  min-height: 34rem;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  color: var(--ink);
+  background: radial-gradient(circle at 50% 45%, var(--page), var(--page-edge));
+  line-height: 1.5;
+}
+
+header { padding: 1.5rem 1.5rem 0; text-align: center; }
+h1 { font-size: 1.75rem; font-weight: 600; line-height: 1.2; }
+header p { color: var(--muted); text-wrap: balance; }
+
+main { position: relative; min-width: 0; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+footer {
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
+  padding: 0 1.5rem 1.5rem;
+}
+
+#status { color: var(--muted); font-size: 0.9rem; text-align: center; }
+
+#readings { display: grid; grid-template-columns: repeat(3, 1fr); width: min(42rem, 100%); text-align: center; }
+#readings div { padding: 0 1rem; border-left: 1px solid var(--line); }
+#readings div:first-child { border-left: 0; }
+dt, .means { color: var(--muted); font-size: 0.85rem; }
+dd:not(.means) { font-size: 1.35rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
+
+/* Pixel-art icons. The size is a multiple of their 12 x 12 grid, which keeps the pixels square. */
+.icon { display: block; width: 36px; height: 36px; margin: 0 auto 0.4rem; fill: var(--ink); shape-rendering: crispEdges; }
+.heat .highlight { fill: #e2553d; }
+.wind .highlight { fill: #3f93b5; }
+.time .highlight { fill: #d98a1f; }
+
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+.actions button {
+  padding: 0.45rem 1.1rem;
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+  background: none;
+}
+.actions button:hover { background: var(--line); }
+
+/* Docked to the side with no backdrop, so the scene stays visible while the sliders move. */
+dialog {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 1;
+  width: min(25rem, 100%);
+  height: 100dvh;
+  max-height: none;
+  padding: 1.5rem;
+  overflow-y: auto;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+}
+dialog form { float: right; }
+dialog form button { width: 2.25rem; height: 2.25rem; border: 0; background: none; font-size: 1.5rem; line-height: 1; }
+dialog h2 { font-size: 1.3rem; margin-bottom: 0.75rem; }
+dialog ul { margin: 1rem 0; padding: 0; list-style: none; display: grid; gap: 0.6rem; }
+
+fieldset { border: 1px solid var(--line); border-radius: 6px; padding: 0.75rem 1rem 1rem; display: grid; gap: 0.5rem; }
+legend { padding: 0 0.4rem; font-size: 0.9rem; }
+label { display: grid; grid-template-columns: 6.5rem 1fr 4rem; gap: 0.6rem; align-items: center; font-size: 0.9rem; }
+input { min-width: 0; width: 100%; accent-color: var(--accent); }
+output { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Wide screens: the panel sits beside the scene. */
+@media (min-width: 60.01rem) {
+  body:has(dialog[open]) { padding-right: 25rem; }
+}
+
+@media (min-width: 100rem) and (min-height: 60rem) {
+  :root { font-size: 120%; }
+}
+
+/* Phones and tablets: the panel takes the lower part, and the scene moves up to stay in view. */
+@media (max-width: 60rem) {
+  dialog { inset: auto 0 0; width: 100%; height: 58dvh; border-left: 0; border-top: 1px solid var(--line); }
+  body:has(dialog[open]) { height: 42dvh; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  body:has(dialog[open]) :is(header, footer) { display: none; }
+}
+
+@media (max-width: 40rem) {
+  header { padding: 1rem 1rem 0; }
+  h1 { font-size: 1.4rem; }
+  footer { padding: 0 1rem 1rem; }
+  #readings div { padding: 0 0.6rem; }
+  dd:not(.means) { font-size: 1.15rem; }
+  .icon { width: 24px; height: 24px; }
+}
+
+/* Phones on their side: the scene on the left, everything else on the right. */
+@media (max-height: 34rem) and (orientation: landscape) {
+  body, body:has(dialog[open]) {
+    height: 100dvh;
+    min-height: 0;
+    padding-right: 0;
+    grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1fr);
+  }
+  main { grid-area: 1 / 1 / 3 / 2; }
+  header { grid-area: 1 / 2; padding: 1rem 1rem 0.5rem; }
+  h1 { font-size: 1.4rem; }
+  footer { grid-area: 2 / 2; align-content: center; gap: 0.6rem; padding: 0 1rem 1rem; }
+  #readings div { padding: 0 0.6rem; }
+  dd:not(.means) { font-size: 1.15rem; }
+  .icon { width: 24px; height: 24px; }
+  dialog { inset: 0 0 0 auto; width: 50%; height: 100dvh; border-top: 0; border-left: 1px solid var(--line); }
+}

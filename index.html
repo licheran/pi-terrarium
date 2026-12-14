@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pi Terrarium</title>
+    <meta name="description" content="A tiny world kept alive by the Raspberry Pi that serves it." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Pi Terrarium</h1>
+      <p>A tiny world kept alive by the Raspberry Pi that serves this page.</p>
+    </header>
+
+    <main>
+      <canvas id="scene" role="img" aria-label="An animated terrarium"></canvas>
+    </main>
+
+    <footer>
+      <p id="status" role="status"></p>
+      <dl id="readings">
+        <div>
+          <dt>
+            <svg class="icon heat" viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M4 0h3v1h-3zM3 1h1v1h-1zM7 1h1v1h-1zM3 2h1v1h-1zM7 2h1v1h-1zM9 2h2v1h-2zM3 3h1v1h-1zM7 3h1v1h-1zM3 4h1v1h-1zM7 4h1v1h-1zM9 4h2v1h-2zM3 5h1v1h-1zM7 5h1v1h-1zM3 6h1v1h-1zM7 6h1v1h-1zM9 6h2v1h-2zM2 7h1v1h-1zM8 7h1v1h-1zM2 8h1v1h-1zM8 8h1v1h-1zM2 9h1v1h-1zM8 9h1v1h-1zM2 10h1v1h-1zM8 10h1v1h-1zM3 11h5v1h-5z" />
+              <path class="highlight" d="M5 4h1v1h-1zM5 5h1v1h-1zM5 6h1v1h-1zM5 7h1v1h-1zM4 8h3v1h-3zM4 9h3v1h-3z" />
+            </svg>
+            CPU temp
+          </dt>
+          <dd id="temp">–</dd>
+          <dd class="means" id="temp-means"></dd>
+        </div>
+        <div>
+          <dt>
+            <svg class="icon wind" viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M6 0h3v1h-3zM5 1h1v1h-1zM9 1h1v1h-1zM9 2h1v1h-1zM1 3h7v1h-7zM9 3h1v1h-1zM8 4h1v1h-1zM1 7h6v1h-6zM7 8h1v1h-1zM7 9h1v1h-1zM4 10h1v1h-1zM7 10h1v1h-1zM5 11h2v1h-2z" />
+              <path class="highlight" d="M0 5h11v1h-11zM11 6h1v1h-1zM11 7h1v1h-1zM9 8h2v1h-2z" />
+            </svg>
+            CPU load
+          </dt>
+          <dd id="load">–</dd>
+          <dd class="means" id="load-means"></dd>
+        </div>
+        <div>
+          <dt>
+            <svg class="icon time" viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M4 0h4v1h-4zM2 1h2v1h-2zM8 1h2v1h-2zM1 2h1v1h-1zM10 2h1v1h-1zM1 3h1v1h-1zM10 3h1v1h-1zM0 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM11 7h1v1h-1zM1 8h1v1h-1zM10 8h1v1h-1zM1 9h1v1h-1zM10 9h1v1h-1zM2 10h2v1h-2zM8 10h2v1h-2zM4 11h4v1h-4z" />
+              <path class="highlight" d="M5 3h1v1h-1zM5 4h1v1h-1zM5 5h1v1h-1zM5 6h4v1h-4z" />
+            </svg>
+            Uptime
+          </dt>
+          <dd id="uptime">–</dd>
+          <dd class="means" id="uptime-means"></dd>
+        </div>
+      </dl>
+      <div class="actions">
+        <button id="motion" type="button">Pause animation</button>
+        <button id="open-about" type="button">How this works</button>
+      </div>
+    </footer>
+
+    <dialog id="about" aria-labelledby="about-title">
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h2 id="about-title">How this works</h2>
+      <p>
+        This site runs on a Raspberry Pi 3B, a computer about the size of a bank card. Every few seconds the Pi
+        writes down how it's doing, and the page turns those numbers into a landscape.
+      </p>
+      <ul>
+        <li>
+          <strong>Temperature is the tree.</strong> A cool processor hangs it with icicles. As the Pi warms up, the tree
+          buds, blossoms, bears fruit and turns through autumn. At 80 °C, where the Pi slows itself down, the last
+          leaves are gone.
+        </li>
+        <li>
+          <strong>Load is the wind.</strong> An idle Pi leaves the air still. Some work brings a breeze, and a busy
+          processor brings a gale.
+        </li>
+        <li><strong>Day and night are yours.</strong> They follow the clock on your own device, as the sun and moon cross the sky.</li>
+      </ul>
+
+      <fieldset id="demo" hidden>
+        <legend>Simulated readings: try changing them</legend>
+        <label>Temperature <input type="range" name="temp" min="30" max="85" /><output></output></label>
+        <label>Load <input type="range" name="load" min="0" max="100" /><output></output></label>
+        <label>Time of day <input type="range" name="hour" min="0" max="23.75" step="0.25" /><output></output></label>
+      </fieldset>
+    </dialog>
+  </body>
+</html>
