@@ -76,6 +76,8 @@ If the scene doesn't move, your system is set to reduce motion: press **Play ani
 
 Open **How this works** on the page to change the simulated readings. You can also set them in the address: `?demo&temp=75&load=90&hour=22`.
 
+Every pull request into `main` or `release` runs the tests and the build in GitHub Actions.
+
 ## Key decisions
 
 **A site about its own hosting.** The Pi's real readings drive the scene, so the hosting is part of the site. The trade-off is that the scene depends on the Pi: without readings it shows a resting state.
