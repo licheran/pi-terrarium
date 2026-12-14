@@ -1,0 +1,21 @@
+# Runs readings.py from boot and restarts it if it fails.
+
+[Unit]
+Description=Pi Terrarium readings
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/lib/pi-terrarium/readings.py /run/pi-terrarium/stats.json
+Restart=always
+RestartSec=10
+
+# /run is kept in memory, so writing every few seconds doesn't wear out the SD card.
+RuntimeDirectory=pi-terrarium
+
+# The script only reads two system files, so it gets no admin rights, home folders or network.
+DynamicUser=yes
+ProtectHome=yes
+PrivateNetwork=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

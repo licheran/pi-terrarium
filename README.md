@@ -6,10 +6,10 @@ A tiny animated world kept alive by the Raspberry Pi that serves it. The Pi's te
 
 ## Status
 
-The site works locally with simulated readings. It isn't running on the Pi or online yet.
+The site works locally with simulated readings. The files that run it on the Pi are ready, but it isn't deployed or online yet.
 
 - [x] **Site:** the terrarium, with simulated readings
-- [ ] **Pi setup:** secure the Pi and its place on the home network
+- [x] **Pi setup:** secure the Pi and its place on the home network
 - [ ] **Manual deployment:** serve the site on the home network, with real readings
 - [ ] **CI/CD:** deploy automatically when a pull request is merged into `release`
 - [ ] **Public access:** a public address over HTTPS
@@ -17,7 +17,7 @@ The site works locally with simulated readings. It isn't running on the Pi or on
 
 ## How it works
 
-This is the intended design. Dashed parts aren't built yet.
+This is the intended design. Dashed parts aren't running yet.
 
 ```mermaid
 flowchart LR
@@ -25,7 +25,7 @@ flowchart LR
   ci -.->|deploy static files| web
   subgraph pi[Raspberry Pi 3B]
     script[Readings script] -.->|every few seconds| json[(stats.json)]
-    json -.-> web[Web server]
+    json -.-> web[nginx]
   end
   web -.-> visitor[Visitor's browser<br/>draws the scene]
 ```
@@ -76,13 +76,17 @@ If the scene doesn't move, your system is set to reduce motion: press **Play ani
 
 Open **How this works** on the page to try your own readings; the circular arrow puts them back. You can also set them in the address: `?demo&temp=75&load=90&hour=22`.
 
+To run it on a Raspberry Pi, see [pi/README.md](pi/README.md).
+
 Every pull request into `main` or `release` runs the tests and the build in GitHub Actions.
 
 ## Key decisions
 
 **A site about its own hosting.** The Pi's real readings drive the scene, so the hosting is part of the site. The trade-off is that the scene depends on the Pi: without readings it shows a resting state.
 
-**Static files, no backend.** A script on the Pi will write its readings to a file, and the page will read it. With no database, login or user input, there is less to attack and less for a 1 GB Pi to run. The trade-off is that visitors can't leave anything behind or interact with each other.
+**Static files, no backend.** A [small script](pi/readings.py) on the Pi writes its readings to a file, and the page reads it. With no database, login or user input, there is less to attack and less for a 1 GB Pi to run. The trade-off is that visitors can't leave anything behind or interact with each other.
+
+**nginx directly on the Pi, no Docker.** The Pi runs only a web server and one small script, so containers would use memory and need updating without solving a problem here. The trade-off is that a replacement Pi has to be set up by following [the steps](pi/README.md).
 
 **TypeScript and Vite, no framework.** The page is mostly one canvas drawing, so a UI framework would add weight without doing much. The trade-off is writing the small amount of page-updating code by hand.
 
@@ -98,6 +102,9 @@ The Pi has 1 GB of memory, so it's better spent serving the site. It will receiv
 
 **Does publishing the Pi's readings give anything away?**
 Only temperature, load and uptime. Day and night follow the visitor's clock, so they don't hint at where the Pi is.
+
+**How do you undo a bad deployment?**
+By reverting its pull request and deploying again. The Pi keeps only the current version, because Git already has the old ones.
 
 ## Credits
 
