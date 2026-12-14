@@ -4,9 +4,11 @@ These files run the site on Raspberry Pi OS or Debian 13:
 
 | File | What it does |
 |---|---|
-| `nginx.conf` | Tells nginx, the web server, which files to serve |
+| `nginx/site.conf` | Tells nginx, the web server, which files to serve and how |
+| `nginx/http.conf`, `nginx/https.conf` | Decide who gets the site over plain HTTP and over HTTPS |
 | `readings.py` | Writes the Pi's temperature, load and start time to a small file every 5 seconds |
 | `readings.service` | Starts the script at boot and restarts it if it fails |
+| `duckdns.service`, `duckdns.timer` | Keep the public name pointing at the home connection |
 
 The steps assume you can log in over SSH and that the firewall (`ufw`) is on. Replace `<PI_LAN_IP>` with the Pi's address, `<LAN_RANGE>` with the home network's range (such as `192.0.2.0/24`), and `<USER>` with your user on the Pi.
 
@@ -49,7 +51,8 @@ Admin rights are needed to change these files, so the web server can read the si
 ```bash
 sudo apt update
 sudo apt install nginx
-sudo install -m 644 ~/terrarium-upload/pi/nginx.conf /etc/nginx/sites-available/pi-terrarium
+sudo install -D -m 644 ~/terrarium-upload/pi/nginx/site.conf /etc/nginx/snippets/pi-terrarium.conf
+sudo install -m 644 ~/terrarium-upload/pi/nginx/http.conf /etc/nginx/sites-available/pi-terrarium
 sudo ln -sf /etc/nginx/sites-available/pi-terrarium /etc/nginx/sites-enabled/pi-terrarium
 sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t
@@ -126,3 +129,49 @@ Under **Trust credentials**, add an **OpenID Connect** credential for GitHub wit
 | `PI_ADDRESS` | The Pi's Tailscale address, from `tailscale ip -4` |
 | `PI_HOST_KEY` | `/etc/ssh/ssh_host_ed25519_key.pub` on the Pi, so GitHub can tell it's talking to the right machine |
 | `DEPLOY_KEY` | The contents of `~/.ssh/pi_deploy`. Delete that file from the PC once it's saved. |
+
+## 7. Make the site public
+
+[DuckDNS](https://www.duckdns.org) is a free service that gives the home connection a name, even though its address can change. To use another name, replace `pi-terrarium` in `duckdns.service` and in both `nginx` files.
+
+**Keep the name up to date.** The first line asks for the DuckDNS token without showing it, and saves it where only root can read it:
+
+```bash
+read -rsp "DuckDNS token: " TOKEN && printf 'TOKEN=%s\n' "$TOKEN" | sudo install -D -m 600 /dev/stdin /etc/pi-terrarium/duckdns; unset TOKEN
+sudo install -m 644 ~/terrarium-upload/pi/duckdns.service /etc/systemd/system/pi-terrarium-duckdns.service
+sudo install -m 644 ~/terrarium-upload/pi/duckdns.timer /etc/systemd/system/pi-terrarium-duckdns.timer
+sudo systemctl daemon-reload
+sudo systemctl start pi-terrarium-duckdns && echo updated
+sudo systemctl enable --now pi-terrarium-duckdns.timer
+```
+
+**Let visitors in.** On the Pi, open the two web ports:
+
+```bash
+sudo ufw allow 80,443/tcp
+```
+
+On the router, forward TCP ports 80 and 443 to the same ports on the Pi. Don't forward port 22: SSH stays closed to the internet.
+
+**Get the HTTPS certificate** from Let's Encrypt. Try a practice run first, because real attempts are limited:
+
+```bash
+sudo apt install certbot
+sudo mkdir -p /var/www/certbot
+sudo certbot certonly --webroot -w /var/www/certbot -d pi-terrarium.duckdns.org --register-unsafely-without-email --dry-run
+```
+
+If that succeeds, get the real one. It renews automatically, and nginx reloads each time:
+
+```bash
+sudo certbot certonly --webroot -w /var/www/certbot -d pi-terrarium.duckdns.org --register-unsafely-without-email --deploy-hook "systemctl reload nginx"
+```
+
+**Turn on HTTPS:**
+
+```bash
+sudo install -m 644 ~/terrarium-upload/pi/nginx/https.conf /etc/nginx/sites-available/pi-terrarium-https
+sudo ln -sf /etc/nginx/sites-available/pi-terrarium-https /etc/nginx/sites-enabled/pi-terrarium-https
+sudo nginx -t
+sudo systemctl reload nginx
+```

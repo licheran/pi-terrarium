@@ -6,7 +6,7 @@ A tiny animated world kept alive by the Raspberry Pi that serves it. The Pi's te
 
 ## Status
 
-The site runs on the Pi with real readings, and deploys automatically. For now it can be reached on the home network only.
+The site runs on the Pi with real readings, and deploys automatically. Public access is being set up.
 
 - [x] **Site:** the terrarium, with simulated readings
 - [x] **Pi setup:** secure the Pi and its place on the home network
@@ -90,9 +90,9 @@ Every pull request into `main` or `release` runs the tests and the build in GitH
 
 **GitHub deploys over a private network.** GitHub Actions builds the site, joins a Tailscale network (a private network between chosen devices) for a minute, and copies the files to the Pi. No port is opened on the router, and the key it uses can only write to the website folder. The trade-off is relying on one more outside service.
 
-**TypeScript and Vite, no framework.** The page is mostly one canvas drawing, so a UI framework would add weight without doing much. The trade-off is writing the small amount of page-updating code by hand.
+**DuckDNS and port forwarding for public access.** DuckDNS is a free service that keeps a name pointing at a home connection whose address can change. The router passes web traffic to the Pi and nothing else. This costs nothing and keeps the hosting entirely at home. The trade-off is that the name reveals the home connection's address, which a paid domain behind a service such as Cloudflare would hide.
 
-How the site becomes public is still open, and will be added here once settled.
+**TypeScript and Vite, no framework.** The page is mostly one canvas drawing, so a UI framework would add weight without doing much. The trade-off is writing the small amount of page-updating code by hand.
 
 ## FAQ
 
@@ -107,6 +107,9 @@ Only temperature, load and uptime. Day and night follow the visitor's clock, so 
 
 **Why not run GitHub's jobs on the Pi itself?**
 It would avoid the private network, but GitHub advises against it for public repos, because a pull request could run code on the machine. Only collaborators can open pull requests here, but the Pi's safety shouldn't depend on that one setting. A runner would also use some of the Pi's 1 GB of memory all the time.
+
+**Is it safe to open a home network to the internet?**
+Only web traffic reaches the Pi; its login stays closed to the internet. The Pi can't connect to other devices at home, visitors can't send the site any data to store, and nginx limits how fast one visitor can make requests.
 
 **How do you undo a bad deployment?**
 By reverting its pull request and deploying again. The Pi keeps only the current version, because Git already has the old ones.
