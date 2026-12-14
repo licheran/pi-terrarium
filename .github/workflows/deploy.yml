@@ -1,0 +1,76 @@
+name: Deploy
+
+on:
+  push:
+    branches: [release]
+
+# id-token lets the job prove to Tailscale that it's this repo, so no Tailscale key is stored.
+permissions:
+  contents: read
+  id-token: write
+
+# One deployment at a time, and never stop one halfway.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The secrets belong to this environment, which only the release branch can use.
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+
+      # The artwork can't be in a public repo, so it's kept as a secret.
+      - name: Add the tree artwork
+        env:
+          ARTWORK: ${{ secrets.ARTWORK }}
+        run: echo "$ARTWORK" | base64 --decode > src/assets/season-trees.png
+
+      - run: npm run build
+
+      # The build works without the artwork, so check that the tree is really there.
+      - name: Check the tree is in the build
+        run: ls dist/assets/season-trees-*.png
+
+      - name: Join the private network
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TAILSCALE_CLIENT_ID }}
+          audience: ${{ secrets.TAILSCALE_AUDIENCE }}
+          tags: tag:ci
+
+      - name: Wait for the Pi
+        env:
+          PI_ADDRESS: ${{ secrets.PI_ADDRESS }}
+        run: curl -sS -o /dev/null --connect-timeout 5 --retry 10 --retry-delay 3 --retry-all-errors "http://$PI_ADDRESS/"
+
+      # This key can only write to the website folder on the Pi (see pi/README.md).
+      # New files go in before old ones are removed, so the site keeps working throughout.
+      - name: Replace the site on the Pi
+        env:
+          PI_ADDRESS: ${{ secrets.PI_ADDRESS }}
+          PI_HOST_KEY: ${{ secrets.PI_HOST_KEY }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+        run: |
+          umask 077
+          echo "$DEPLOY_KEY" > "$RUNNER_TEMP/key"
+          echo "pi $PI_HOST_KEY" > "$RUNNER_TEMP/known_hosts"
+          rsync --recursive --checksum --delay-updates --delete-after \
+            -e "ssh -i $RUNNER_TEMP/key -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts -o HostKeyAlias=pi -o StrictHostKeyChecking=yes -o BatchMode=yes" \
+            dist/ "deploy@$PI_ADDRESS:"
+
+      - name: Check the new version is live
+        env:
+          PI_ADDRESS: ${{ secrets.PI_ADDRESS }}
+        run: curl -sS --fail --max-time 20 "http://$PI_ADDRESS/" | cmp - dist/index.html
