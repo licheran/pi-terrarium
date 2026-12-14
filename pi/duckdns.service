@@ -1,0 +1,17 @@
+# Tells DuckDNS the home connection's current address. duckdns.timer runs it every 5 minutes.
+
+[Unit]
+Description=Update the DuckDNS address
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# This file holds TOKEN=..., and only root can read it.
+EnvironmentFile=/etc/pi-terrarium/duckdns
+# The address goes to curl through a pipe, which keeps the token out of the list of running
+# programs. DuckDNS fills in the IP itself and answers OK or KO.
+ExecStart=/bin/sh -c 'echo "url=https://www.duckdns.org/update?domains=pi-terrarium&token=$$TOKEN&ip=" | curl -sS --max-time 30 --config - | grep -x OK'
+DynamicUser=yes
+ProtectHome=yes
+CapabilityBoundingSet=
