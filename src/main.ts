@@ -1,23 +1,18 @@
 import "./style.css";
-import { DEMO_DEFAULTS, fetchStats, simulate, STALE_AFTER_MS } from "./readings";
-import type { DemoSettings, Stats } from "./readings";
+import { DEFAULTS, fetchStats, simulate, STALE_AFTER_MS } from "./readings";
+import type { Settings, Stats } from "./readings";
 import { Scene } from "./scene";
 import { describeTree, describeWind, formatDuration, isNight, RESTING_WORLD, steadyTemp, toWorld } from "./world";
 
 const POLL_MS = 5000;
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
-// `npm run dev` always uses simulated readings. On the live site, add ?demo to the address.
-// Settings can be given too, such as ?demo&temp=75&load=90&hour=22.
-const params = new URLSearchParams(location.search);
-const isDemo = import.meta.env.DEV || params.has("demo");
-const startedAt = Date.now();
+// There's no Pi to read from with `npm run dev`, so it always shows simulated readings.
+const hasPi = !import.meta.env.DEV;
 
-function numberParam(name: string, fallback: number): number {
-  const raw = params.get(name);
-  const value = raw ? Number(raw) : NaN;
-  return Number.isFinite(value) ? value : fallback;
-}
+// ?demo starts the live site with simulated readings too. Both accept settings in the address,
+// such as ?demo&temp=75&load=90&hour=22.
+const params = new URLSearchParams(location.search);
 
 const canvas = $<HTMLCanvasElement>("scene");
 const scene = new Scene(canvas, RESTING_WORLD);
@@ -33,9 +28,14 @@ function setText(id: string, text: string): void {
   if (el.textContent !== text) el.textContent = text;
 }
 
-let shownTemp: number | null = null;
+let latest: Stats | null = null; // the Pi's last readings
+let steady: number | null = null; // its temperature, without the sensor's small wobbles
+let settings: Settings | null = null; // what the visitor chose, or null to follow the Pi
 
-function render(stats: Stats | null, hour = clockHour()): void {
+/** Shows the visitor's settings if there are any, otherwise the Pi's readings. */
+function render(instant: boolean): void {
+  const hour = settings?.hour ?? clockHour();
+  const stats = settings ? simulate(settings, Date.now(), latest) : latest;
   document.documentElement.dataset.time = isNight(hour) ? "night" : "day";
 
   if (!stats) {
@@ -45,16 +45,17 @@ function render(stats: Stats | null, hour = clockHour()): void {
       setText(`${id}-means`, "");
     }
     canvas.setAttribute("aria-label", "A terrarium with a bare, resting tree.");
-    scene.update(RESTING_WORLD, hour, false);
+    showSettings({ ...DEFAULTS, hour });
+    scene.update(RESTING_WORLD, hour, instant);
     return;
   }
 
   const age = Date.now() - stats.updatedAt;
-  shownTemp = isDemo ? stats.cpuTempC : steadyTemp(shownTemp, stats.cpuTempC);
-  const tree = describeTree(shownTemp);
+  const temp = settings ? settings.temp : (steady ?? stats.cpuTempC);
+  const tree = describeTree(temp);
   const wind = describeWind(stats.load);
 
-  if (isDemo) setText("status", "Showing simulated readings.");
+  if (settings) setText("status", "Showing simulated readings.");
   else if (age > STALE_AFTER_MS) setText("status", `Last reading from the Pi: ${formatDuration(age)} ago.`);
   else setText("status", "Live from the Pi.");
 
@@ -65,37 +66,61 @@ function render(stats: Stats | null, hour = clockHour()): void {
   setText("uptime", formatDuration(stats.updatedAt - stats.bootedAt));
   setText("uptime-means", "since it last restarted");
   canvas.setAttribute("aria-label", `A terrarium with a single tree. Tree: ${tree}. Wind: ${wind}.`);
-  scene.update(toWorld({ ...stats, cpuTempC: shownTemp }), hour, isDemo);
+  showSettings({ temp: stats.cpuTempC, load: stats.load * 100, hour });
+  scene.update(toWorld({ ...stats, cpuTempC: temp }), hour, instant);
 }
 
-function startDemo(): void {
-  const settings: DemoSettings = { ...DEMO_DEFAULTS, hour: clockHour() };
-  const labels: Record<keyof DemoSettings, (value: number) => string> = {
-    temp: (v) => `${v} °C`,
-    load: (v) => `${v}%`,
-    hour: (v) => `${Math.floor(v)}:${String((v % 1) * 60).padStart(2, "0")}`,
-  };
-  const show = () => render(simulate(settings, startedAt), settings.hour);
+const sliders = [...$("simulator").querySelectorAll("input")];
+const resetButtons = document.querySelectorAll<HTMLButtonElement>(".reset");
 
-  for (const input of $("demo").querySelectorAll("input")) {
-    const name = input.name as keyof DemoSettings;
-    const read = () => {
-      settings[name] = input.valueAsNumber; // the slider has already applied its limits
-      (input.nextElementSibling as HTMLOutputElement).value = labels[name](settings[name]);
-    };
-    input.value = String(numberParam(name, settings[name]));
-    read();
-    input.addEventListener("input", () => {
-      read();
-      show();
-    });
+const labels: Record<keyof Settings, (value: number) => string> = {
+  temp: (v) => `${Math.round(v)} °C`,
+  load: (v) => `${Math.round(v)}%`,
+  hour: (v) => `${Math.floor(v)}:${String(Math.floor((v % 1) * 60)).padStart(2, "0")}`,
+};
+
+/** Keeps the sliders in step with what's on screen, so changing one starts from there. */
+function showSettings(shown: Settings): void {
+  for (const slider of sliders) {
+    const name = slider.name as keyof Settings;
+    slider.value = String(shown[name]);
+    (slider.nextElementSibling as HTMLOutputElement).value = labels[name](shown[name]);
   }
-  $("demo").hidden = false;
-  show();
+}
+
+/** What the reset buttons go back to: the Pi, or during development the starting values. */
+const startingSettings = (): Settings | null => (hasPi ? null : { ...DEFAULTS, hour: clockHour() });
+
+function simulateFrom(next: Settings | null, changed: boolean): void {
+  settings = next;
+  for (const button of resetButtons) button.hidden = !changed;
+  render(true);
+}
+
+for (const slider of sliders) {
+  slider.addEventListener("input", () => {
+    const read = Object.fromEntries(sliders.map((s) => [s.name, s.valueAsNumber])) as unknown as Settings;
+    simulateFrom(read, true);
+  });
+}
+
+for (const button of resetButtons) {
+  const label = hasPi ? "Back to the Pi's own readings" : "Reset the simulated readings";
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  button.addEventListener("click", () => {
+    // The button is about to disappear, so move keyboard focus somewhere nearby.
+    (button.closest("dialog") ? sliders[0]! : $("open-about")).focus();
+    simulateFrom(startingSettings(), false);
+  });
 }
 
 async function poll(): Promise<void> {
-  if (!document.hidden) render(await fetchStats());
+  if (!document.hidden) {
+    latest = await fetchStats();
+    if (latest) steady = steadyTemp(steady, latest.cpuTempC);
+    render(false);
+  }
   setTimeout(poll, POLL_MS);
 }
 
@@ -139,5 +164,22 @@ addEventListener("keydown", (e) => {
   $("open-about").focus();
 });
 
-if (isDemo) startDemo();
-else void poll();
+/** Reads a setting from the address, kept within its slider's range. */
+function fromAddress(name: keyof Settings, fallback: number): number {
+  const value = Number(params.get(name) || NaN);
+  const { min, max } = sliders.find((slider) => slider.name === name)!;
+  return Number.isFinite(value) ? Math.min(Number(max), Math.max(Number(min), value)) : fallback;
+}
+
+const customised = sliders.some((slider) => params.has(slider.name));
+if (params.has("demo") || !hasPi) {
+  simulateFrom(
+    {
+      temp: fromAddress("temp", DEFAULTS.temp),
+      load: fromAddress("load", DEFAULTS.load),
+      hour: fromAddress("hour", clockHour()),
+    },
+    hasPi || customised,
+  );
+}
+if (hasPi) void poll();

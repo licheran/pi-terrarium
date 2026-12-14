@@ -19,7 +19,12 @@
     </main>
 
     <footer>
-      <p id="status" role="status"></p>
+      <div class="with-reset">
+        <p id="status" role="status"></p>
+        <button class="reset" type="button" hidden>
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path id="reset-icon" d="M4 0h4v1h-4zM10 0h1v1h-1zM2 1h2v1h-2zM8 1h3v1h-3zM1 2h1v1h-1zM8 2h3v1h-3zM1 3h1v1h-1zM7 3h4v1h-4zM0 4h1v1h-1zM0 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM11 6h1v1h-1zM11 7h1v1h-1zM1 8h4v1h-4zM10 8h1v1h-1zM1 9h3v1h-3zM10 9h1v1h-1zM1 10h3v1h-3zM8 10h2v1h-2zM1 11h1v1h-1zM4 11h4v1h-4z" /></svg>
+        </button>
+      </div>
       <dl id="readings">
         <div>
           <dt>
@@ -81,8 +86,15 @@
         <li><strong>Day and night are yours.</strong> They follow the clock on your own device, as the sun and moon cross the sky.</li>
       </ul>
 
-      <fieldset id="demo" hidden>
-        <legend>Simulated readings: try changing them</legend>
+      <fieldset id="simulator">
+        <legend>
+          <span class="with-reset">
+            Try your own readings
+            <button class="reset" type="button" hidden>
+              <svg viewBox="0 0 12 12" aria-hidden="true"><use href="#reset-icon" /></svg>
+            </button>
+          </span>
+        </legend>
         <label>Temperature <input type="range" name="temp" min="30" max="85" /><output></output></label>
         <label>Load <input type="range" name="load" min="0" max="100" /><output></output></label>
         <label>Time of day <input type="range" name="hour" min="0" max="23.75" step="0.25" /><output></output></label>

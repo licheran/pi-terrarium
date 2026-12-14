@@ -48,6 +48,13 @@ footer {
   padding: 0 1.5rem 1.5rem;
 }
 
+/* The fixed height stops the page shifting when the reset button appears. */
+.with-reset { display: flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 1.75rem; }
+.reset { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--accent); }
+.reset:hover { background: var(--line); }
+.reset svg { width: 12px; height: 12px; fill: currentColor; shape-rendering: crispEdges; }
+@media (pointer: coarse) { .reset { width: 2.75rem; height: 2.75rem; margin: -0.5rem; } }
+
 #status { color: var(--muted); font-size: 0.9rem; text-align: center; }
 
 #readings { display: grid; grid-template-columns: repeat(3, 1fr); width: min(42rem, 100%); text-align: center; }
