@@ -6,23 +6,23 @@ A tiny animated world kept alive by the Raspberry Pi that serves it. The Pi's te
 
 ## Status
 
-The site runs on the Pi with real readings, and can be reached on the home network only. Automatic deployment is being set up.
+The site runs on the Pi with real readings, and deploys automatically. For now it can be reached on the home network only.
 
 - [x] **Site:** the terrarium, with simulated readings
 - [x] **Pi setup:** secure the Pi and its place on the home network
 - [x] **Manual deployment:** serve the site on the home network, with real readings
-- [ ] **CI/CD:** deploy automatically when a pull request is merged into `release`
+- [x] **CI/CD:** deploy automatically when a pull request is merged into `release`
 - [ ] **Public access:** a public address over HTTPS
 - [ ] **Operations:** uptime alerts, updates and recovery
 
 ## How it works
 
-This is the intended design. Dashed parts aren't running yet, and the site isn't public.
+The dashed part isn't running yet: the site isn't public.
 
 ```mermaid
 flowchart LR
-  dev[Development PC] -.->|merge into release| ci[GitHub Actions<br/>test and build]
-  ci -.->|static files over a private network| web
+  dev[Development PC] -->|merge into release| ci[GitHub Actions<br/>test and build]
+  ci -->|static files over a private network| web
   subgraph pi[Raspberry Pi 3B]
     script[Readings script] -->|every few seconds| json[(stats.json)]
     json --> web[nginx]
@@ -78,7 +78,7 @@ Open **How this works** on the page to try your own readings; the circular arrow
 
 To run it on a Raspberry Pi, see [pi/README.md](pi/README.md).
 
-Every pull request into `main` or `release` runs the tests and the build in GitHub Actions.
+Every pull request into `main` or `release` runs the tests and the build in GitHub Actions. The version number on the live site is the number of the deployment that put it there.
 
 ## Key decisions
 
