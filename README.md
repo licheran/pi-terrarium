@@ -2,22 +2,22 @@
 
 A tiny animated world kept alive by the Raspberry Pi that serves it. The Pi's temperature moves a tree through the seasons, and its workload sets the wind.
 
+**See it live: [pi-terrarium.duckdns.org](https://pi-terrarium.duckdns.org)**
+
 ![A pixel-art tree in autumn colours, bending in the wind under a glass dome](docs/screenshot.png)
 
 ## Status
 
-The site runs on the Pi with real readings, and deploys automatically. Public access is being set up.
+The site is public, shows the Pi's real readings and deploys automatically.
 
 - [x] **Site:** the terrarium, with simulated readings
 - [x] **Pi setup:** secure the Pi and its place on the home network
 - [x] **Manual deployment:** serve the site on the home network, with real readings
 - [x] **CI/CD:** deploy automatically when a pull request is merged into `release`
-- [ ] **Public access:** a public address over HTTPS
+- [x] **Public access:** a public address over HTTPS
 - [ ] **Operations:** uptime alerts, updates and recovery
 
 ## How it works
-
-The dashed part isn't running yet: the site isn't public.
 
 ```mermaid
 flowchart LR
@@ -27,7 +27,7 @@ flowchart LR
     script[Readings script] -->|every few seconds| json[(stats.json)]
     json --> web[nginx]
   end
-  web -.-> visitor[Visitor's browser<br/>draws the scene]
+  web -->|HTTPS| visitor[Visitor's browser<br/>draws the scene]
 ```
 
 The browser does all the drawing. The Pi only serves static files, including a small one, `data/stats.json`, that the page reads every five seconds:
