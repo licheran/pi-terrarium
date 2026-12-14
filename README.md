@@ -74,7 +74,7 @@ The tree artwork isn't in this repo (see [Credits](#credits)), so a fresh clone 
 
 If the scene doesn't move, your system is set to reduce motion: press **Play animation**.
 
-Open **How this works** on the page to change the simulated readings. You can also set them in the address: `?demo&temp=75&load=90&hour=22`.
+Open **How this works** on the page to try your own readings; the circular arrow puts them back. You can also set them in the address: `?demo&temp=75&load=90&hour=22`.
 
 Every pull request into `main` or `release` runs the tests and the build in GitHub Actions.
 
@@ -91,7 +91,7 @@ How the site gets deployed and how it becomes public are still open, and will be
 ## FAQ
 
 **Are the readings real?**
-Not yet. The page labels simulated readings as simulated, and never substitutes them when real ones are missing.
+Not yet. The page labels simulated readings as simulated, and never substitutes them when real ones are missing. Visitors can try their own readings, which only changes what they see.
 
 **Why build in GitHub Actions and not on the Pi?**
 The Pi has 1 GB of memory, so it's better spent serving the site. It will receive only the finished files.

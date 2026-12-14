@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_DEFAULTS, parseStats, simulate } from "./readings";
+import { DEFAULTS, parseStats, simulate } from "./readings";
 import { describeTree, describeWind, formatDuration, isNight, skyProgress, steadyTemp, toWorld, treeFor, windFor } from "./world";
 
 const HOUR = 3_600_000;
@@ -85,10 +85,16 @@ describe("load and the wind", () => {
   });
 
   it("has no wind at all when the Pi is nearly idle", () => {
-    expect(toWorld(simulate({ ...DEMO_DEFAULTS, load: 9 }, 0)).wind).toBe(0);
+    expect(toWorld(simulate({ ...DEFAULTS, load: 9 }, 0)).wind).toBe(0);
     expect(windFor(0.1)).toBeGreaterThan(0);
     expect(windFor(1)).toBe(1);
   });
+});
+
+it("keeps the real uptime when simulating", () => {
+  const real = parseStats(valid)!;
+  const simulated = simulate({ temp: 70, load: 50 }, Date.UTC(2026, 5, 1), real);
+  expect(simulated).toEqual({ ...real, cpuTempC: 70, load: 0.5 });
 });
 
 it("formats durations", () => {
