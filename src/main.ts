@@ -186,7 +186,4 @@ if (hasPi) void poll();
 
 // The deploy workflow sets this to its run number, so it goes up with every deployment.
 const version: string | undefined = import.meta.env.VITE_VERSION;
-if (version) {
-  setText("version", `Version ${version}`);
-  $("version").hidden = false;
-}
+setText("version", version ? `Version ${version}` : "Development version");

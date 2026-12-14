@@ -113,6 +113,7 @@ output { text-align: right; font-variant-numeric: tabular-nums; }
 /* Wide screens: the panel sits beside the scene. */
 @media (min-width: 60.01rem) {
   body:has(dialog[open]) { padding-right: 25rem; }
+  body:has(dialog[open]) #version { right: 25.75rem; }
 }
 
 @media (min-width: 100rem) and (min-height: 60rem) {
