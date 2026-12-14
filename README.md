@@ -2,22 +2,22 @@
 
 A tiny animated world kept alive by the Raspberry Pi that serves it. The Pi's temperature moves a tree through the seasons, and its workload sets the wind.
 
+**See it live: [pi-terrarium.duckdns.org](https://pi-terrarium.duckdns.org)**
+
 ![A pixel-art tree in autumn colours, bending in the wind under a glass dome](docs/screenshot.png)
 
 ## Status
 
-The site runs on the Pi with real readings, and deploys automatically. Public access is being set up.
+The site is public, shows the Pi's real readings and deploys automatically.
 
 - [x] **Site:** the terrarium, with simulated readings
 - [x] **Pi setup:** secure the Pi and its place on the home network
 - [x] **Manual deployment:** serve the site on the home network, with real readings
 - [x] **CI/CD:** deploy automatically when a pull request is merged into `release`
-- [ ] **Public access:** a public address over HTTPS
-- [ ] **Operations:** uptime alerts, updates and recovery
+- [x] **Public access:** a public address over HTTPS
+- [x] **Operations:** uptime alerts, automatic updates and steps to rebuild the Pi
 
 ## How it works
-
-The dashed part isn't running yet: the site isn't public.
 
 ```mermaid
 flowchart LR
@@ -27,7 +27,7 @@ flowchart LR
     script[Readings script] -->|every few seconds| json[(stats.json)]
     json --> web[nginx]
   end
-  web -.-> visitor[Visitor's browser<br/>draws the scene]
+  web -->|HTTPS| visitor[Visitor's browser<br/>draws the scene]
 ```
 
 The browser does all the drawing. The Pi only serves static files, including a small one, `data/stats.json`, that the page reads every five seconds:
@@ -110,6 +110,9 @@ It would avoid the private network, but GitHub advises against it for public rep
 
 **Is it safe to open a home network to the internet?**
 Only web traffic reaches the Pi; its login stays closed to the internet. The Pi can't connect to other devices at home, visitors can't send the site any data to store, and nginx limits how fast one visitor can make requests.
+
+**What happens if the Pi breaks?**
+A monitoring service outside the house sends an alert. Nothing on the Pi is unique, so it can be rebuilt from [the setup steps](pi/README.md) instead of a backup. The site is offline until that's done, because there's no second server.
 
 **How do you undo a bad deployment?**
 By reverting its pull request and deploying again. The Pi keeps only the current version, because Git already has the old ones.
