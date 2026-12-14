@@ -35,7 +35,9 @@ jobs:
       - name: Add the tree artwork
         env:
           ARTWORK: ${{ secrets.ARTWORK }}
-        run: echo "$ARTWORK" | base64 --decode > src/assets/season-trees.png
+        run: |
+          mkdir -p src/assets
+          echo "$ARTWORK" | base64 --decode > src/assets/season-trees.png
 
       - run: npm run build
 
