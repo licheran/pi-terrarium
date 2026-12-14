@@ -1,0 +1,27 @@
+name: Checks
+
+on:
+  pull_request:
+    branches: [main, release]
+
+# This runs code that hasn't been reviewed yet, so it can only read the repo. It has no
+# secrets and no access to the Pi. The tree artwork is missing here, which the build allows for.
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

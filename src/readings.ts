@@ -34,17 +34,20 @@ export async function fetchStats(): Promise<Stats | null> {
   }
 }
 
-export interface DemoSettings {
+/** What the sliders set. */
+export interface Settings {
   temp: number; // °C
   load: number; // percent
   hour: number; // 0..24, the visitor's time of day
 }
 
-export const DEMO_DEFAULTS: Omit<DemoSettings, "hour"> = { temp: 48, load: 25 };
+export const DEFAULTS: Omit<Settings, "hour"> = { temp: 48, load: 25 };
 
-const DEMO_UPTIME_MS = 9 * 86_400_000;
+/** Stands in for the Pi's uptime when there are no real readings. */
+const SAMPLE_UPTIME_MS = 9 * 86_400_000;
 
-/** Made-up readings for development and for the demo mode. */
-export function simulate(s: Omit<DemoSettings, "hour">, now: number): Stats {
-  return { updatedAt: now, bootedAt: now - DEMO_UPTIME_MS, cpuTempC: s.temp, load: s.load / 100 };
+/** Applies the sliders. There's no slider for uptime, so that stays real when it's known. */
+export function simulate(s: Omit<Settings, "hour">, now: number, real: Stats | null = null): Stats {
+  const { updatedAt, bootedAt } = real ?? { updatedAt: now, bootedAt: now - SAMPLE_UPTIME_MS };
+  return { updatedAt, bootedAt, cpuTempC: s.temp, load: s.load / 100 };
 }

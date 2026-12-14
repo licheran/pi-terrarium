@@ -6,26 +6,26 @@ A tiny animated world kept alive by the Raspberry Pi that serves it. The Pi's te
 
 ## Status
 
-The site works locally with simulated readings. It isn't running on the Pi or online yet.
+The site runs on the Pi with real readings, and can be reached on the home network only. Automatic deployment is being set up.
 
 - [x] **Site:** the terrarium, with simulated readings
-- [ ] **Pi setup:** secure the Pi and its place on the home network
-- [ ] **Manual deployment:** serve the site on the home network, with real readings
+- [x] **Pi setup:** secure the Pi and its place on the home network
+- [x] **Manual deployment:** serve the site on the home network, with real readings
 - [ ] **CI/CD:** deploy automatically when a pull request is merged into `release`
 - [ ] **Public access:** a public address over HTTPS
 - [ ] **Operations:** uptime alerts, updates and recovery
 
 ## How it works
 
-This is the intended design. Dashed parts aren't built yet.
+This is the intended design. Dashed parts aren't running yet, and the site isn't public.
 
 ```mermaid
 flowchart LR
   dev[Development PC] -.->|merge into release| ci[GitHub Actions<br/>test and build]
-  ci -.->|deploy static files| web
+  ci -.->|static files over a private network| web
   subgraph pi[Raspberry Pi 3B]
-    script[Readings script] -.->|every few seconds| json[(stats.json)]
-    json -.-> web[Web server]
+    script[Readings script] -->|every few seconds| json[(stats.json)]
+    json --> web[nginx]
   end
   web -.-> visitor[Visitor's browser<br/>draws the scene]
 ```
@@ -74,28 +74,42 @@ The tree artwork isn't in this repo (see [Credits](#credits)), so a fresh clone 
 
 If the scene doesn't move, your system is set to reduce motion: press **Play animation**.
 
-Open **How this works** on the page to change the simulated readings. You can also set them in the address: `?demo&temp=75&load=90&hour=22`.
+Open **How this works** on the page to try your own readings; the circular arrow puts them back. You can also set them in the address: `?demo&temp=75&load=90&hour=22`.
+
+To run it on a Raspberry Pi, see [pi/README.md](pi/README.md).
+
+Every pull request into `main` or `release` runs the tests and the build in GitHub Actions.
 
 ## Key decisions
 
 **A site about its own hosting.** The Pi's real readings drive the scene, so the hosting is part of the site. The trade-off is that the scene depends on the Pi: without readings it shows a resting state.
 
-**Static files, no backend.** A script on the Pi will write its readings to a file, and the page will read it. With no database, login or user input, there is less to attack and less for a 1 GB Pi to run. The trade-off is that visitors can't leave anything behind or interact with each other.
+**Static files, no backend.** A [small script](pi/readings.py) on the Pi writes its readings to a file, and the page reads it. With no database, login or user input, there is less to attack and less for a 1 GB Pi to run. The trade-off is that visitors can't leave anything behind or interact with each other.
+
+**nginx directly on the Pi, no Docker.** The Pi runs only a web server and one small script, so containers would use memory and need updating without solving a problem here. The trade-off is that a replacement Pi has to be set up by following [the steps](pi/README.md).
+
+**GitHub deploys over a private network.** GitHub Actions builds the site, joins a Tailscale network (a private network between chosen devices) for a minute, and copies the files to the Pi. No port is opened on the router, and the key it uses can only write to the website folder. The trade-off is relying on one more outside service.
 
 **TypeScript and Vite, no framework.** The page is mostly one canvas drawing, so a UI framework would add weight without doing much. The trade-off is writing the small amount of page-updating code by hand.
 
-How the site gets deployed and how it becomes public are still open, and will be added here once settled.
+How the site becomes public is still open, and will be added here once settled.
 
 ## FAQ
 
 **Are the readings real?**
-Not yet. The page labels simulated readings as simulated, and never substitutes them when real ones are missing.
+Yes, when the page says "Live from the Pi". It labels simulated readings as simulated, and never substitutes them when real ones are missing. Visitors can try their own readings, which only changes what they see.
 
 **Why build in GitHub Actions and not on the Pi?**
-The Pi has 1 GB of memory, so it's better spent serving the site. It will receive only the finished files.
+The Pi has 1 GB of memory, so it's better spent serving the site. It receives only the finished files.
 
 **Does publishing the Pi's readings give anything away?**
 Only temperature, load and uptime. Day and night follow the visitor's clock, so they don't hint at where the Pi is.
+
+**Why not run GitHub's jobs on the Pi itself?**
+It would avoid the private network, but GitHub advises against it for public repos, because a pull request could run code on the machine. Only collaborators can open pull requests here, but the Pi's safety shouldn't depend on that one setting. A runner would also use some of the Pi's 1 GB of memory all the time.
+
+**How do you undo a bad deployment?**
+By reverting its pull request and deploying again. The Pi keeps only the current version, because Git already has the old ones.
 
 ## Credits
 

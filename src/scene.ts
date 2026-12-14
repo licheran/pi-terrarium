@@ -247,6 +247,7 @@ export class Scene {
   private drawWorld(c: Palette): void {
     this.drawSky(c);
     this.drawGround(c);
+    this.drawShadow();
     this.drawTree();
     this.drawGrass(c);
     this.drawFalling();
@@ -337,6 +338,26 @@ export class Scene {
     }
   }
 
+  /** How far the wind is pushing the treetop sideways right now. No wind, no movement. */
+  private lean(): number {
+    return this.gust * (2 + Math.sin(this.sway) * 5.5);
+  }
+
+  /** A soft patch on the grass that follows the treetop, with edges that stir in the wind. */
+  private drawShadow(): void {
+    if (!treeSheetUrl) return;
+    const { season } = this.target.tree;
+    const leafy = season === "blossom" || season === "fruit" || season === "autumn";
+    const color = `rgba(16,30,34,${leafy ? 0.26 : 0.15})`;
+    const shift = this.lean() * 0.5;
+    [11, 15, 12].forEach((half, row) => {
+      const stir = Math.sin(this.sway * 1.7 + row * 2) * this.gust * 1.5;
+      const left = Math.round(TREE.x - half + shift - stir);
+      const right = Math.round(TREE.x + half + shift + stir);
+      this.dot(left, TREE.y - 1 + row, right - left + 1, 1, color);
+    });
+  }
+
   /** Draws the sprite one row at a time, pushing higher rows further over to bend the tree. */
   private drawTree(): void {
     if (!this.sheet.complete || this.sheet.naturalWidth === 0) return;
@@ -344,7 +365,7 @@ export class Scene {
     const { tree, gust } = this;
     const frame = Math.floor(this.position);
     const fade = this.position - frame; // how far it has faded into the next frame
-    const lean = gust * (2 + Math.sin(this.sway) * 5.5); // no wind, no movement
+    const lean = this.lean();
     tree.clearRect(0, 0, GRID, GRID);
     tree.globalCompositeOperation = "lighter"; // adds the two frames up to one solid tree
     for (let up = 0; up < height; up++) {
