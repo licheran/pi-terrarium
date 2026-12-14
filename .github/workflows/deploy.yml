@@ -3,6 +3,9 @@ name: Deploy
 on:
   push:
     branches: [release]
+  # Adds a button to deploy again without a change, such as after replacing the Pi. The
+  # environment below still only accepts the release branch.
+  workflow_dispatch:
 
 # id-token lets the job prove to Tailscale that it's this repo, so no Tailscale key is stored.
 permissions:

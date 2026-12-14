@@ -15,7 +15,7 @@ The site is public, shows the Pi's real readings and deploys automatically.
 - [x] **Manual deployment:** serve the site on the home network, with real readings
 - [x] **CI/CD:** deploy automatically when a pull request is merged into `release`
 - [x] **Public access:** a public address over HTTPS
-- [ ] **Operations:** uptime alerts, updates and recovery
+- [x] **Operations:** uptime alerts, automatic updates and steps to rebuild the Pi
 
 ## How it works
 
@@ -110,6 +110,9 @@ It would avoid the private network, but GitHub advises against it for public rep
 
 **Is it safe to open a home network to the internet?**
 Only web traffic reaches the Pi; its login stays closed to the internet. The Pi can't connect to other devices at home, visitors can't send the site any data to store, and nginx limits how fast one visitor can make requests.
+
+**What happens if the Pi breaks?**
+A monitoring service outside the house sends an alert. Nothing on the Pi is unique, so it can be rebuilt from [the setup steps](pi/README.md) instead of a backup. The site is offline until that's done, because there's no second server.
 
 **How do you undo a bad deployment?**
 By reverting its pull request and deploying again. The Pi keeps only the current version, because Git already has the old ones.

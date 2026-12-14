@@ -9,8 +9,51 @@ These files run the site on Raspberry Pi OS or Debian 13:
 | `readings.py` | Writes the Pi's temperature, load and start time to a small file every 5 seconds |
 | `readings.service` | Starts the script at boot and restarts it if it fails |
 | `duckdns.service`, `duckdns.timer` | Keep the public name pointing at the home connection |
+| `updates.conf` | Extends automatic updates to the kernel and Tailscale, and restarts the Pi when they need it |
 
-The steps assume you can log in over SSH and that the firewall (`ufw`) is on. Replace `<PI_LAN_IP>` with the Pi's address, `<LAN_RANGE>` with the home network's range (such as `192.0.2.0/24`), and `<USER>` with your user on the Pi.
+Nothing on the Pi is unique, so these steps are also how to replace it if its SD card fails. See [Replacing the Pi](#replacing-the-pi).
+
+Replace `<PI_LAN_IP>` with the Pi's address, `<ROUTER_IP>` with the router's, `<LAN_RANGE>` with the home network's range (such as `192.0.2.0/24`), and `<USER>` with your user on the Pi.
+
+## 0. Secure the Pi
+
+Start with a fresh system without a desktop, and reserve a fixed address for the Pi on the router.
+
+**Log in with a key instead of a password.** Create a key on the PC with `ssh-keygen -t ed25519`, add its public half to `~/.ssh/authorized_keys` on the Pi, and check that it works. Then, on the Pi, turn passwords off:
+
+```bash
+printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin no\n' | sudo tee /etc/ssh/sshd_config.d/00-keys-only.conf
+sudo sshd -t && sudo systemctl reload ssh
+```
+
+Keep that session open until you've logged in again from another window.
+
+**Turn on the firewall.** Only the home network can log in. The Pi can reach the internet, but not other devices at home, so a break-in would stop at the Pi. The order matters, because the first matching rule wins:
+
+```bash
+sudo apt install ufw
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow from <LAN_RANGE> to any port 22 proto tcp
+sudo ufw allow out to <ROUTER_IP> port 53
+sudo ufw allow out to <ROUTER_IP> port 67 proto udp
+sudo ufw deny out to <LAN_RANGE>
+sudo ufw enable
+```
+
+**Turn off IPv6**, which could give the Pi a public address that skips the router's port rules:
+
+```bash
+echo 'net.ipv6.conf.all.disable_ipv6 = 1' | sudo tee /etc/sysctl.d/90-no-ipv6.conf
+sudo sysctl --system
+```
+
+**Install security updates automatically:**
+
+```bash
+sudo apt install unattended-upgrades
+sudo dpkg-reconfigure -plow unattended-upgrades
+```
 
 ## 1. Copy the files over
 
@@ -175,3 +218,27 @@ sudo ln -sf /etc/nginx/sites-available/pi-terrarium-https /etc/nginx/sites-enabl
 sudo nginx -t
 sudo systemctl reload nginx
 ```
+
+## 8. Keep it running
+
+**Update everything automatically**, and restart at 4 am when an update needs it:
+
+```bash
+sudo install -m 644 ~/terrarium-upload/pi/updates.conf /etc/apt/apt.conf.d/60pi-terrarium
+sudo unattended-upgrade --dry-run --debug 2>&1 | grep "Allowed origins"
+```
+
+The list should include `Raspberry Pi Foundation` and `Tailscale`. After a restart, the site comes back by itself.
+
+**Get an alert when the site is down.** Have a monitoring service outside the home network, such as [UptimeRobot](https://uptimerobot.com), check `https://pi-terrarium.duckdns.org/data/stats.json` every few minutes. That address fails if the power, internet connection, name, certificate, web server or readings script does.
+
+## Replacing the Pi
+
+Follow steps 0 to 8 on the new one, with these differences:
+
+- **Router:** reserve the old Pi's address for the new one, so that the port rules still apply.
+- **Tailscale:** remove the old Pi from the list of machines. The access rules and GitHub's credential stay.
+- **GitHub:** create a new deploy key, then update the `DEPLOY_KEY`, `PI_ADDRESS` and `PI_HOST_KEY` secrets.
+- **DuckDNS:** use the same token.
+
+Then open the Deploy workflow in GitHub Actions and choose **Run workflow** on the `release` branch, to put the current site back.
