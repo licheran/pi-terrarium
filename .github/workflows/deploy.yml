@@ -39,7 +39,11 @@ jobs:
           mkdir -p src/assets
           echo "$ARTWORK" | base64 --decode > src/assets/season-trees.png
 
-      - run: npm run build
+      # The site shows this number, which goes up by one with every run of this workflow.
+      - name: Build the site
+        env:
+          VITE_VERSION: ${{ github.run_number }}
+        run: npm run build
 
       # The build works without the artwork, so check that the tree is really there.
       - name: Check the tree is in the build

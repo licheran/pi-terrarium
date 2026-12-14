@@ -30,6 +30,7 @@ body {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   color: var(--ink);
+  position: relative;
   background: radial-gradient(circle at 50% 45%, var(--page), var(--page-edge));
   line-height: 1.5;
 }
@@ -81,6 +82,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .actions button:hover { background: var(--line); }
 
+#version { position: absolute; right: 0.75rem; bottom: 0.25rem; color: var(--muted); font-size: 0.75rem; line-height: 1; }
+
 /* Docked to the side with no backdrop, so the scene stays visible while the sliders move. */
 dialog {
   position: fixed;
@@ -110,6 +113,7 @@ output { text-align: right; font-variant-numeric: tabular-nums; }
 /* Wide screens: the panel sits beside the scene. */
 @media (min-width: 60.01rem) {
   body:has(dialog[open]) { padding-right: 25rem; }
+  body:has(dialog[open]) #version { right: 25.75rem; }
 }
 
 @media (min-width: 100rem) and (min-height: 60rem) {
